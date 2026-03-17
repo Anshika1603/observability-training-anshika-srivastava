@@ -1,8 +1,10 @@
 package com.nashtech.observability.service;
 
-import io.micrometer.core.instrument.MeterRegistry;
-import lombok.extern.slf4j.Slf4j;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Random;
 
@@ -10,34 +12,36 @@ import java.util.Random;
 @Slf4j
 public class InventoryService {
 
-    private final MeterRegistry meterRegistry;
-    private final Random random = new Random();
+    private final Tracer tracer;
 
-    public InventoryService(MeterRegistry meterRegistry) {
-        this.meterRegistry = meterRegistry;
+    public InventoryService(Tracer tracer) {
+        this.tracer = tracer;
     }
 
-    public String fetchItem(String itemId) {
+    @SneakyThrows
+    public String validateStock(String itemId){
 
-        try {
+        Span span = tracer.nextSpan().name("validateStock").start();
 
-            int delay = random.nextInt(2000);
-            Thread.sleep(delay);
+        try (Tracer.SpanInScope ws = tracer.withSpan(span)) {
 
-            if (random.nextInt(10) < 3) {
-                meterRegistry.counter("inventory_requests",
-                        "status", "error").increment();
+            span.tag("item.id", itemId);
 
-                throw new RuntimeException("Simulated failure");
+            // simulate delay
+            Thread.sleep((long) (Math.random() * 1000));
+
+            // simulate random error
+            if (Math.random() > 0.7) {
+                throw new RuntimeException("Stock validation failed");
             }
 
-            meterRegistry.counter("inventory_requests",
-                    "status", "success").increment();
+            return "Stock available for item " + itemId;
 
-            return "Item-" + itemId;
-
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+        } catch (Exception e) {
+            span.error(e);
+            throw e;
+        } finally {
+            span.end();
         }
     }
 }

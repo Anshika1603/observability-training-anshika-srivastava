@@ -1,11 +1,12 @@
 <configuration>
 
     <appender name="jsonAppender" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <includeMdcKeyName>itemId</includeMdcKeyName>
+        </encoder>
     </appender>
-    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-        <includeMdcKeyName>itemId</includeMdcKeyName>
-    </encoder>
 
     <root level="INFO">
         <appender-ref ref="jsonAppender"/>

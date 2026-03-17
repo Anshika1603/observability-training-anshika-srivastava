@@ -4,10 +4,7 @@ import com.nashtech.observability.service.InventoryService;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/inventory")
@@ -22,28 +19,30 @@ public class InventoryController {
 
     @GetMapping("/{itemId}")
     public ResponseEntity<String> getItem(@PathVariable String itemId) {
+
         MDC.put("itemId", itemId);
-        log.info("Received request for item {}", itemId);
+
+        log.info("Received inventory request for itemId={}", itemId);
 
         try {
 
-            String item = service.fetchItem(itemId);
+            String response = service.validateStock(itemId);
 
-            log.debug("Item {} processed successfully", itemId);
+            log.info("Inventory validated successfully for itemId={}", itemId);
 
-            return ResponseEntity.ok(item);
+            return ResponseEntity.ok(response);
 
         } catch (RuntimeException ex) {
 
-            log.error("Error processing item {}", itemId, ex);
+            log.error("Inventory validation failed for itemId={}", itemId, ex);
 
             return ResponseEntity.status(500)
-                    .body("Internal error");
+                    .body("Internal Server Error");
+
+        } finally {
+
+            MDC.clear();
 
         }
-        finally {
-
-        MDC.clear();
-    }
     }
 }
